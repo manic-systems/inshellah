@@ -21,7 +21,10 @@ use crate::{
     parsers::{
         help::{
             description::description,
-            helpers::get_indent,
+            helpers::{
+                get_indent,
+                is_option_char,
+            },
             options::{
                 flag_param,
                 switch_parser,
@@ -98,13 +101,23 @@ enum HelpSection {
     Other,
 }
 
-fn classify_section_line(line: &str) -> Option<HelpSection> {
+fn classify_section_line(line: &str, section: HelpSection) -> Option<HelpSection> {
     let (_, indent) = get_indent(line);
     if indent > 4 {
         return None;
     }
     let trimmed = line.trim();
     if trimmed.is_empty() || trimmed.starts_with('-') {
+        return None;
+    }
+    // An indented "name: " row is still a command when its description
+    // is empty or contains a section keyword like "flags".
+    if section == HelpSection::Commands
+        && indent > 0
+        && let Some((name, desc)) = line.trim_start().split_once(':')
+        && name.chars().all(is_option_char)
+        && desc.starts_with([' ', '\t'])
+    {
         return None;
     }
     let without_colon = trimmed.trim_end_matches(':').trim();
@@ -118,6 +131,7 @@ fn classify_section_line(line: &str) -> Option<HelpSection> {
         || lower.contains(" defaults to")
         || lower == "examples"
         || lower == "example"
+        || lower == "help topics"
     {
         return Some(HelpSection::Other);
     }
@@ -162,7 +176,7 @@ fn build_help_result(original: &str) -> ManpageResult {
 
     while !rem.is_empty() {
         let line = rem.split_once('\n').map_or(rem, |(line, _)| line);
-        if let Some(next_section) = classify_section_line(line) {
+        if let Some(next_section) = classify_section_line(line, section) {
             section = next_section;
             rem = consume_line(rem);
             continue;

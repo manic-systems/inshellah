@@ -92,9 +92,9 @@ make_parser!(pub subcommand_entry<'src> -> ManpageSubcommand,
         ),
         collect_subcommand_aliases,
         skip_arg_placeholders,
-        // column gap is 2+ spaces or a tab; long names (get-permissions) abut a
-        // bare tab with no padding spaces.
-        alt((tag("  "), tag("\t"))),
+        // src and gh pad after a colon, sometimes with just one space.
+        // require whitespace so "group:command" doesn't yield "group".
+        alt((tag("  "), tag("\t"), tag(": "), tag(":\t"))),
         space0,
         terminated(take_till(|ch: char| ch.is_newline()), eol),
     ) => |(name, aliases, (), _, _, desc): (&'src str, Vec<&'src str>, _, _, _, &'src str)| {

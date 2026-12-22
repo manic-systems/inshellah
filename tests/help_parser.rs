@@ -106,6 +106,48 @@ fn pflag_type_words_are_value_types() {
 }
 
 #[test]
+fn src_colon_rows_are_commands_until_help_topics() {
+    let result = parse(
+        "CORE COMMANDS
+  repo:         Manage repositories
+
+TANSTACK SOURCE COMMANDS
+  hidden-check: Manage hidden checks
+  org:group     Manage groups
+
+HELP TOPICS
+  support:      What src supports from gh, command by command
+
+FLAGS
+  --help   Show help for command
+",
+    );
+    let commands: Vec<_> = result
+        .subcommands
+        .iter()
+        .map(|cmd| (cmd.name.as_str(), cmd.desc.as_str()))
+        .collect();
+    assert_eq!(commands, [
+        ("repo", "Manage repositories"),
+        ("hidden-check", "Manage hidden checks"),
+    ]);
+    assert_eq!(entry(&result, "help").desc, "Show help for command");
+}
+
+#[test]
+fn colon_rows_do_not_start_new_sections() {
+    let result = parse(
+        "AVAILABLE COMMANDS\n  suggestion:   \n  edit:\tEdit flags\n  stack:    Manage stacks\n",
+    );
+    let names: Vec<_> = result
+        .subcommands
+        .iter()
+        .map(|cmd| cmd.name.as_str())
+        .collect();
+    assert_eq!(names, ["suggestion", "edit", "stack"]);
+}
+
+#[test]
 fn flag_line_ending_in_a_colon_is_not_a_section_header() {
     let result = parse(
         "Options:
