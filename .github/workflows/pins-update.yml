@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   update:
-    uses: manic-systems/workflows/.github/workflows/pins-update.yml@02fcd089a850e25bc6eff55f74db80c12b54391e # v2.3.4
+    uses: manic-systems/workflows/.github/workflows/pins-update.yml@d8d9f4345b3edf221a518673cb8872b52e7924ee # v2.4.0
     with:
       client-id: ${{ vars.MANIC_BOT_CLIENT_ID }}
     secrets:
